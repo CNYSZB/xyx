@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>桌游小游戏</title>
+<title>桌游合集</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:"Yuanti SC","OPPO Sans",system-ui,sans-serif;background:#8fd3f4;color:#3b2f63;padding:10px;min-height:100vh}
@@ -81,7 +81,7 @@ function start(g){const names=[...document.querySelectorAll('.nm')].map((e,i)=>e
   snd('pass');done()};
  if(g=='uno')return go({stack:$('#st').checked,bluff:$('#bl').checked,miss:$('#ms').checked});
  if(g!='ludo')return go({});
- const o={},q=[];[['o1','掷1也能起飞'],['o6','掷6可以再掷']].forEach(([k,t])=>{if($('#'+k).checked){o[k]=true;names.forEach(p=>q.push([k,t,p]))}});
+ const o={},q=[];[['o1','掷1也能起飞'],['o6','掷6可以再掷']].forEach(([k,t])=>{if($('#'+k).checked){o[k]=true;names.forEach((p,j)=>(window.AIMODE&&j)||q.push([k,t,p]))}});
  (function vote(){const x=q.shift();if(!x)return go(o);const[k,t,p]=x;if(!o[k])return vote();ask(`请 ${p} 表态：<br>同意开启「${t}」吗？`,[['同意',vote],['不同意',()=>{o[k]=false;vote()}]])})()}
 function next(){S.sel=null;if(S.g=='ludo'){S.d=0;S.again=false}
  if(S.g=='uno'){S.turn=seat(1);S.lock=true;S.drew=null;S.after=false}else S.turn=(S.turn+1)%S.n}
@@ -147,8 +147,8 @@ function tapChk(f,r){const i=r*8+f,c=S.b[i],mine=c&&c.toLowerCase()=='rb'[S.turn
  if(mine){if(S.chain!=null&&i!=S.chain)return illegal('必须用同一颗棋子继续连吃');S.sel=i;snd('tap');return done()}
  if(S.sel==null)return c?illegal('不能动对方的棋子'):0;
  const m=all.find(m=>m.from==S.sel&&m.to==i);if(!m)return illegal(all.some(m=>m.x!=null)?'有子可吃时必须吃':'棋子只能斜着走一格');
- let p=S.b[m.from];S.b[m.from]='';let crown=false;if(p=='r'&&r==0||p=='b'&&r==7){p=p.toUpperCase();crown=true}S.b[i]=p;
- if(m.x!=null){S.b[m.x]='';snd('hit');if(!crown&&pieceMoves(i).some(m=>m.x!=null)){S.chain=S.sel=i;return done()}}else snd('move');
+ let p=S.b[m.from];S.b[m.from]='';let crown=false;if(p=='r'&&r==0||p=='b'&&r==7){p=p.toUpperCase();crown=true}S.b[i]=p;S.lm=[m.from,i];
+ if(m.x!=null){S.b[m.x]='';snd('hit');if(!S.b.some(c=>c&&c.toLowerCase()=='rb'[1-S.turn]))return win(S.turn);if(!crown&&(!S.o.force||pieceMoves(i).some(m=>m.x!=null))){S.chain=S.sel=i;return done()}}else snd('move');
  if(crown)snd('jump');S.chain=null;next();if(!moves().length)return win(1-S.turn);done()}
 function drawChk(x){const u=75;for(let i=0;i<64;i++){const f=i%8,r=i>>3;x.fillStyle=(f+r)%2?'#7ab86b':'#fff1c9';x.fillRect(f*u,r*u,u,u);
   const c=S.b[i];if(c){const X=f*u+37,Y=r*u+37;circle(x,X,Y,28,c.toLowerCase()=='r'?HEX[0]:'#3b3b4f');if(c!=c.toLowerCase()){x.fillStyle='#ffd84d';x.font='34px sans-serif';x.textAlign='center';x.fillText('♛',X,Y+12)}}
@@ -283,11 +283,11 @@ drawLudo=function(x){const now=performance.now(),dot=(X,Y,r,f,s='#3b2f63',w=2)=>
  S.pos.forEach((arr,i)=>arr.forEach((p,t)=>{const k=i+'-'+t,c=seatC(i),o=shown[k];
   if(o!=null&&o!==p){const far=p<0||!(o>=0&&p>o&&p-o<=6);if(p<0)boom(...mid(cell(i,o,t)),HEX[c]);
    anims[k]={pts:far?[mid(cell(i,o,t)),mid(cell(i,p,t))]:[...Array(p-o+1)].map((_,n)=>mid(cell(i,o+n,t))),ms:far?FX_CFG.FLY_MS:FX_CFG.STEP_MS,h:far?90:20,t0:now}}
-  shown[k]=p;const home=mid(cell(i,p,t)),key=''+home,n=anims[k]?0:(seen[key]=(seen[key]||0)+1)-1,[X,Y,l]=at(k,[home[0]+n*6,home[1]-n*6]);
+  shown[k]=p;const home=mid(cell(i,p,t)),key=i+':'+home;let cnt=1;if(!anims[k]&&p>=0){if(seen[key])return;seen[key]=1;cnt=arr.filter((q,u)=>!anims[i+'-'+u]&&q>=0&&''+mid(cell(i,q,u))==''+home).length}const[X,Y,l]=at(k,home);
   const mine=i==S.turn&&S.win==null&&can.includes(t);
   let ang=c*1.5708+3.14;if(p>0&&p<56){const a=cell(i,p,t),b=cell(i,p+1,t);ang=Math.atan2(b[1]-a[1],b[0]-a[0])+1.57}
   if(mine&&(DB.hint||S.sel==t))dot(X,Y,20+Math.sin(now/130)*3,'#fff8',S.sel==t?'#ff00c8':'#3b2f63',S.sel==t?6:3);
-  dot(X,Y-l,18+l/30,'#fff','#3b2f63',3);dot(X,Y-l,14+l/36,HEX[c],HEX[c],1);x.save();x.translate(X,Y-l);x.rotate(ang);x.scale(.7,.7);x.beginPath();[[0,-17],[4,-11],[4,-5],[17,4],[17,8],[4,5],[3,11],[8,15],[0,13],[-8,15],[-3,11],[-4,5],[-17,8],[-17,4],[-4,-5],[-4,-11]].forEach(q=>x.lineTo(...q));x.fillStyle='#fff';x.fill();x.restore();if(p==56)star(x,X,Y-l,8,'#ffe066')}));
+  dot(X,Y-l,18+l/30,'#fff','#3b2f63',3);dot(X,Y-l,14+l/36,HEX[c],HEX[c],1);x.save();x.translate(X,Y-l);x.rotate(ang);x.scale(.7,.7);x.beginPath();[[0,-17],[4,-11],[4,-5],[17,4],[17,8],[4,5],[3,11],[8,15],[0,13],[-8,15],[-3,11],[-4,5],[-17,8],[-17,4],[-4,-5],[-4,-11]].forEach(q=>x.lineTo(...q));x.fillStyle='#fff';x.fill();x.restore();if(p==56)star(x,X,Y-l,8,'#ffe066');if(cnt>1){dot(X+15,Y-15,12,'#fff','#3b2f63',2);x.fillStyle='#3b2f63';x.font='bold 15px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('×'+cnt,X+15,Y-14);x.textBaseline='alphabetic'}}));
  if(DB.hint&&S.sel!=null){const P=mid(cell(S.turn,path(S.pos[S.turn][S.sel]).at(-1),S.sel));dot(...P,19+Math.sin(now/110)*4,'#ff00c844','#ff00c8',5)}
  sparks(x)};
 drawChk=function(x){const now=performance.now(),u=75,pt=i=>[i%8*u+37,(i>>3)*u+37],old=shown.b;
@@ -304,8 +304,8 @@ drawChk=function(x){const now=performance.now(),u=75,pt=i=>[i%8*u+37,(i>>3)*u+37
 const card=(c,extra='',label=face(c))=>`<button class="c ${c[0]}" ${extra}><small>${label}</small><span>${label}</span><small>${label}</small></button>`;
 let dealt='';
 unoView=function(){const p=S.turn;
- if(S.lock)return`<div class="table"><div class="pile"><button class="c back"><span>UNO</span></button></div><h2>📱 把手机传给<br>${nm(p)}</h2><button onclick="S.lock=false;snd('pass');done()">确定，看我的牌</button></div>`;
- const top=S.disc.at(-1),col={r:'#ef4d5a',y:'#f2b705',g:'#35b56a',b:'#3a86e0'}[S.col],key=p+':'+S.hands[p].length,fresh=key!=dealt;dealt=key;
+ if(S.lock&&(dealt=''))return'';if(S.lock)return`<div class="table"><div class="pile"><button class="c back"><span>UNO</span></button></div><h2>📱 把手机传给<br>${nm(p)}</h2><button onclick="S.lock=false;snd('pass');done()">确定，看我的牌</button></div>`;
+ const top=S.disc.at(-1),col={r:'#ef4d5a',y:'#f2b705',g:'#35b56a',b:'#3a86e0'}[S.col],key=''+p,fresh=key!=dealt;dealt=key;
  let h=`<div class="table"><div class="pile">${card('w?','onclick="'+(S.after||S.drew!=null?'':'drawBtn()')+'" style="background:#222"','摸牌')}${card(top)}</div><p style="margin-top:14px"><b style="background:${col};border:3px solid #fff;border-radius:20px;padding:3px 14px">当前${CN[S.col]}色</b> ${S.dir>0?'↻':'↺'}${S.pend?` <b style="font-size:26px;color:#ffe066">+${S.pend}</b>`:''}</p>`;
  if(S.after)h+=`<p>只剩一张牌啦！</p>${S.said?'<b>已喊 UNO</b><br>':'<button style="font-size:34px;background-color:#ef4d5a;color:#fff" onclick="S.said=true;snd(\'uno\');buzz(150);done()">UNO!</button><br>'}<button onclick="pass()">交给下家</button>`;
  else{if(S.miss!=null&&S.miss!=p&&!S.out[S.miss])h+=`<button onclick="take(S.miss,UNO_CFG.CATCH_DRAW);S.miss=null;done()">抓 ${nm(S.miss)} 漏喊UNO</button>`;
@@ -366,7 +366,7 @@ path=function(p){if(p<0)return[0];let n=p+S.d;if(n>56)n=112-n;const F=LUDO_CFG,a
  if(n<50){if(n==F.FLY_FROM)a.push(F.FLY_TO);else if(n%4==2){a.push(n+F.JUMP);if(n+F.JUMP==F.FLY_FROM)a.push(F.FLY_TO)}}return a};
 const at2=at;at=function(k,end){const a=anims[k];if(!a||!a.segs)return at2(k,end);let t=performance.now()-a.t0;
  if(t<0)return[...a.segs[0].a,0];
- for(let i=0;i<a.segs.length;i++){const s=a.segs[i];if(t<s.ms){if(a.i!==i){a.i=i;if(a.sound)mat('plane')}const f=t/s.ms;return[s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f,Math.sin(f*Math.PI)*s.h]}t-=s.ms}
+ for(let i=0;i<a.segs.length;i++){const s=a.segs[i];if(t<s.ms){if(a.i!==i){if(a.sound&&a.i!==undefined)mat('wood');a.i=i}const f=t/s.ms;return[s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f,Math.sin(f*Math.PI)*s.h]}t-=s.ms}
  delete anims[k];if(a.sound)mat('wood');return[...end,0]};
 const tap2=tapLudo;tapLudo=function(X,Y){if(Object.keys(anims).length)return;const g=S,me=S.turn,t=S.sel,d=S.d,before=S.pos.map(a=>[...a]),way=t!=null&&d?path(before[me][t]):null;
  hold=true;tap2(X,Y);hold=false;if(!way||S!==g||S.pos[me][t]===before[me][t])return render();
@@ -397,7 +397,7 @@ const start2=start;start=function(g){const force=!!$('#force')?.checked,fw=!!$('
 /* 重画后立即补画棋盘，消除闪烁 */
 const render2=render;render=function(){render2();if(!S||S.g=='uno')return;const c=$('#cv');
  if(S.g=='chk'&&S.win==null){const p=[...document.querySelectorAll('#app p')].pop();if(p)p.textContent='轮到 '+nm(S.turn);
-  if(S.chain!=null&&!S.o.force)p?.insertAdjacentHTML('afterend','<button onclick="S.chain=null;next();done()">不再连吃</button>')}
+  if(S.chain!=null&&!S.o.force)p?.insertAdjacentHTML('afterend','<button onclick="endChk()">结束回合</button>')}
  if(c&&!hold){const x=c.getContext('2d');x.save();S.g=='ludo'?drawLudo(x):drawChk(x);x.restore()}};
 home();
 </script>
@@ -416,8 +416,8 @@ home();
 .who{font-size:17px;font-weight:900;margin:2px 0 8px}
 </style>
 <script>
-const view3=unoView;unoView=function(){const p=S.turn;if(S.lock)return view3();
- const ord=c=>'rygbw'.indexOf(c[0])*100+'0123456789SRDWF'.indexOf(c[1]);S.hands[p].sort((a,b)=>ord(a)-ord(b));
+const view3=unoView;unoView=function(){const p=S.turn;
+ const ord=c=>'rygbw'.indexOf(c[0])*100+'0123456789SRDWF'.indexOf(c[1]);if(S.lock){S.hands[p].sort((a,b)=>ord(a)-ord(b));return view3()}
  const col={r:'#ef4d5a',y:'#f2b705',g:'#35b56a',b:'#3a86e0'}[S.col];
  return view3().replace(/class="table( still)?"/,(m,s)=>`class="table cur${s||''}" style="border-color:${col}"`).replace('<div class="pile">',`<div class="who">${nm(p)} 的回合 · 下一位 ${nm(seat(1))}</div><div class="pile">`)};
 home();
@@ -514,7 +514,7 @@ function gen(b,i){const p=b[i],me=p[0],k=p[1],w=W(),h=H(),x=i%w,y=i/w|0,out=[];
    if(i==home&&!attacked(b,i,foe))[['K',1,3],['Q',-1,4]].forEach(([s,d,n])=>{if(!S.c.includes(me=='w'?s:s.toLowerCase())||b[i+d*n]!=me+'R')return;
     for(let j=1;j<n;j++)if(b[i+d*j])return;if(!attacked(b,i+d,foe))out.push(i+2*d)})}}
  else{const red=me=='r',pal=(X,Y)=>X>=3&&X<=5&&(red?Y>=7:Y<=2),own=Y=>red?Y>=5:Y<=4;
-  if(k=='K')O.forEach(([a,c])=>pal(x+a,y+c)&&add(x+a,y+c));
+  if(k=='K'){O.forEach(([a,c])=>pal(x+a,y+c)&&add(x+a,y+c));const d=red?-9:9;let j=i+d;while(j>=0&&j<90&&!b[j])j+=d;if(b[j]&&b[j][1]=='K')out.push(j)}
   if(k=='A')D.forEach(([a,c])=>pal(x+a,y+c)&&add(x+a,y+c));
   if(k=='B')D.forEach(([a,c])=>own(y+2*c)&&at_(x+a,y+c)===''&&add(x+2*a,y+2*c));
   if(k=='N')N.forEach(([a,c])=>at_(x+(Math.abs(a)==2?a/2:0),y+(Math.abs(c)==2?c/2:0))===''&&add(x+a,y+c));
@@ -554,7 +554,7 @@ function newTap(e){if(S.win!=null||slide&&performance.now()-slide.t0<(slide.way.
  if(S.g=='cc')return ccTap(X,Y);const w=W(),u=c.width/w,i=Math.min(H()-1,Y/u|0)*w+Math.min(w-1,X/u|0),q=S.b[i];
  if(q&&q[0]==side(S.turn)){S.sel=i;mat('wood');return done()}
  if(S.sel==null)return q?illegal('不能动对方的棋子'):0;
- if(!legal(S.sel).includes(i))return illegal(gen(S.b,S.sel).includes(i)?'这样走会让自己的'+(S.g=='chess'?'王':'将帅')+'被将军':'这个棋子不能这样走');
+ if(!gen(S.b,S.sel).includes(i))return illegal(gen(S.b,S.sel).includes(i)?'这样走会让自己的'+(S.g=='chess'?'王':'将帅')+'被将军':'这个棋子不能这样走');
  if(S.g=='chess'&&S.b[S.sel][1]=='P'&&(i<8||i>55)){const from=S.sel;return ask('升变成什么？',[['后','Q'],['车','R'],['象','B'],['马','N']].map(([t,k])=>[t,()=>boardMove(from,i,k)]))}
  boardMove(S.sel,i)}
 function boardMove(a,i,pro){const b=S.b,p=b[a],me=p[0];let cap=b[i];
@@ -567,7 +567,7 @@ function boardMove(a,i,pro){const b=S.b,p=b[a],me=p[0];let cap=b[i];
  const m=side(S.turn),any=S.b.some((q,j)=>q&&q[0]==m&&legal(j).length);
  if(!any){if(S.g=='chess'&&!inCheck(S.b,m)){S.win=-1;S.tie=true;done();return ask('和棋！')}return win(1-S.turn)}
  done();if(DB.hint&&inCheck(S.b,m))ask('将军！')}
-const XY=i=>{const[x,,z]=HOLES[i];return[300+(x+z/2)*42,300+z*36.4]};
+const XY=i=>{const[x,,z]=HOLES[i];return[300+(x+z/2)*40,300+z*34.6]};
 function ccTap(X,Y){const i=HOLES.findIndex((_,i)=>Math.hypot(XY(i)[0]-X,XY(i)[1]-Y)<22);if(i<0)return;const q=S.b[i];
  if(q===S.turn){S.sel=i;mat('wood');return done()}
  if(S.sel==null)return q!=null?illegal('不能动别人的棋子'):0;
@@ -599,7 +599,7 @@ function drawNew(c){const x=c.getContext('2d'),now=performance.now();x.clearRect
  if(S.sel!=null){x.fillStyle='#ff00c855';x.fillRect(S.sel%w*u,(S.sel/w|0)*u,u,u)}
  S.b.forEach((p,i)=>{if(!p)return;const[X,Y]=pos(i,mid_);if(S.g=='chess'){x.save();x.translate(X-u*.42,Y-u*.42);x.scale(u*.84/48,u*.84/48);x.fillStyle=p[0]=='w'?'#fff':'#3b3654';x.strokeStyle=p[0]=='w'?'#3b2f63':'#fff';x.lineWidth=2.5;x.lineJoin='round';x.stroke(P2D[p[1]]);x.fill(P2D[p[1]]);x.restore()}
   else{const col=p[0]=='r'?'#c0202f':'#222';dot(X,Y,u*.43,'#fff6dd',col);dot(X,Y,u*.34,'#fff6dd',col);x.fillStyle=col;x.font=`bold ${u*.44}px serif`;x.fillText(XN[p[0]][p[1]],X,Y+2)}});
- if(DB.hint&&S.sel!=null)legal(S.sel).forEach(j=>dot(...mid_(j),u*.13,'#ff00c8aa'))}
+ if(DB.hint&&S.sel!=null)gen(S.b,S.sel).forEach(j=>dot(...mid_(j),u*.13,'#ff00c8aa'))}
 function newRender(){const bar=`<button onclick="home()">🏠</button>${mute()}<button onclick="ask('放弃本局？',[['放弃',()=>{S=null;home()}],['继续玩']])">重开</button>`;
  const ps=`<div class="ps">${S.names.map((n,i)=>`<div class="p ${i==S.turn?'on':''}" style="border-color:${S.g=='cc'?CCOL[S.seat[i]]:'#3b2f63'}">${n}<br>${S.out[i]?'已出局':S.g=='cc'?'棋子 10':(S.g=='chess'?['白棋','黑棋']:['红棋','黑棋'])[i]} ⚠${S.v[i]}</div>`).join('')}</div>`;
  const end=S.win!=null?`<div class="box">${S.tie?'和棋！':'🏆 '+nm(S.win)+' 获胜！'}</div><button onclick="S=null;home()">回大厅</button>`:`<p>轮到 ${nm(S.turn)}</p>`;
@@ -612,5 +612,125 @@ function extra(){document.body.classList.toggle('nohint',!DB.hint);$('#app').ins
 const render7=render;render=function(){S&&NEW[S.g]?newRender():render7();if(S)extra()};
 const home7=home;home=function(){home7();[...document.querySelectorAll('.grid button')].slice(3).forEach((b,i)=>{const g=Object.keys(NEW)[i];b.style.background=['#3f9e6a','#c9772e','#d6568f'][i];b.onclick=()=>newSetup(g);b.childNodes.forEach(n=>{if(n.nodeType==3)n.nodeValue=n.nodeValue.replace('🔒','').trim()})});extra()};
 home();
+</script>
+<script>
+/* ===== 出牌动画 ===== */
+const PLAY_CFG={FLY_MS:550,HOLD_MS:250}; // 飞行时间 / 落下后停顿
+/* 违规只说不合法，不透露原因 */
+illegal=function(){snd('bad');ask('这样不合法，别这么做！',[['取消'],['坚持',punish]])};
+function endChk(){S.chain=S.sel=null;next();if(!moves().length)return win(1-S.turn);done()}
+let busy=false;
+const put8=put;put=function(i,col){if(busy)return;const el=document.querySelectorAll('.fan .c')[i],to=document.querySelectorAll('.stack')[1],g=S,p=S.turn,c=S.hands[p][i];
+ const go=()=>{busy=false;if(S!==g||S.turn!==p)return;S.last={c,p};put8(i,col)};if(!el||!to)return go();
+ busy=true;const a=el.getBoundingClientRect(),b=to.getBoundingClientRect(),e=el.cloneNode(true);e.classList.add('ghost');
+ e.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;animation:none`;document.body.appendChild(e);el.style.visibility='hidden';snd('card');
+ e.animate([{},{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'}],{duration:PLAY_CFG.FLY_MS,easing:'ease-in-out',fill:'forwards'});
+ setTimeout(()=>{e.remove();go()},PLAY_CFG.FLY_MS+PLAY_CFG.HOLD_MS)};
+const play8=play;play=function(i){if(!busy)play8(i)};
+const draw8=drawBtn;drawBtn=function(){if(!busy)draw8()};
+/* 交接画面显示上一张出的牌；漏喊抓人按钮常驻（按原版规则时） */
+const view8=unoView;unoView=function(){let h=view8();
+ if(S.lock)return(S.last?`<div class="toast">${nm(S.last.p)} 打出了<br>${card(S.last.c,'disabled')}</div>`:'')+h;
+ if(!S.o.miss&&!S.after){h=h.replace(/<button onclick="take\(S\.miss[^>]*>[^<]*<\/button>/,'');const q=S.last?.p;
+  if(q!=null&&q!==S.turn&&!S.out[q])h=h.replace('<div class="piles">',`<button onclick="catchUno(${q})">抓 ${nm(q)} 漏喊</button><div class="piles">`)}
+ return h};
+function catchUno(q){if(S.miss===q){take(q,UNO_CFG.CATCH_DRAW);S.miss=null;done()}else ask('抓错了，他没有漏喊')}
+/* 标出上一步走到哪（两端虚线圈） */
+function mark(x,pts,r){x.save();x.setLineDash([8,6]);x.lineWidth=4;x.strokeStyle='#1565ff';pts.forEach(([X,Y])=>{x.beginPath();x.arc(X,Y,r,0,7);x.stroke()});x.restore()}
+const chk8=drawChk;drawChk=function(x){chk8(x);if(S.lm)mark(x,S.lm.map(i=>[i%8*75+37,(i>>3)*75+37]),33)};
+const new8=drawNew;drawNew=function(c){if(slide&&slide.g===undefined)slide.g=S;if(slide&&slide.g===S)S.lm=[slide.way[0],slide.to];new8(c);if(!S.lm)return;const w=W(),u=c.width/w;
+ mark(c.getContext('2d'),S.lm.map(i=>S.g=='cc'?XY(i):[(i%w+.5)*u,((i/w|0)+.5)*u]),S.g=='cc'?20:u*.47)};
+const ns8=newStart;newStart=function(g){slide=null;ns8(g)};
+</script>
+<style>.aiturn #cv,.aiturn #bd{pointer-events:none}.row{display:flex;gap:6px;align-items:center;justify-content:center;margin:3px}select{font:inherit;padding:4px;border-radius:8px}</style>
+<script>
+/* ===== 人机参数 ===== */
+const AI_CFG={DELAY:850,            // 电脑每步思考停顿(毫秒)
+  DEPTH:[0,1,2,3],                  // 象棋/国际象棋搜索层数：简单→专家
+  CHK_DEPTH:[0,1,3,6],              // 西洋跳棋搜索层数
+  FORGET_UNO:[.45,.2,.05,0]};       // 忘喊UNO的概率
+const LV=['简单','普通','困难','专家'];
+let AIS={on:false,adv:false,lv:1,each:[],pick:[]},PEND=null;
+const opts=v=>LV.map((t,i)=>`<option value="${i}" ${i==v?'selected':''}>${t}</option>`).join('');
+function aiPanel(){const box=$('#app .box');if(!box)return;$('#aip')?.remove();const n=document.querySelectorAll('.nm').length;
+ let h=`<label><input type="checkbox" style="width:auto" ${AIS.on?'checked':''} onchange="AIS.on=this.checked;aiPanel()"> 人机对战（第一位是你）</label>`;
+ if(AIS.on){h+=`<div class="row">电脑难度 <select onchange="AIS.lv=+this.value;AIS.each=[];aiPanel()">${opts(AIS.lv)}</select></div>`;
+  if(n>2){h+=`<label><input type="checkbox" style="width:auto" ${AIS.adv?'checked':''} onchange="AIS.adv=this.checked;aiPanel()"> 进阶：分别设置难度</label>`;
+   if(AIS.adv){h+=`<div class="row">勾选的设为 <select onchange="AIS.pick.forEach((v,i)=>{if(v)AIS.each[i]=+this.value});aiPanel()"><option>请选择</option>${opts(-1)}</select></div>`;
+    for(let i=1;i<n;i++)h+=`<div class="row"><input type="checkbox" style="width:auto" ${AIS.pick[i]?'checked':''} onchange="AIS.pick[${i}]=this.checked"> 电脑${i} <select onchange="AIS.each[${i}]=+this.value">${opts(AIS.each[i]??AIS.lv)}</select></div>`}}}
+ box.insertAdjacentHTML('beforeend',`<div id="aip">${h}</div>`)}
+const names9=names;names=function(){names9();aiPanel()};
+const ccn9=ccNames;ccNames=function(){ccn9();aiPanel()};
+const setup9=setup;setup=function(g){setup9(g);aiPanel()};
+const nset9=newSetup;newSetup=function(g){nset9(g);aiPanel()};
+function prepare(g){const el=[...document.querySelectorAll('.nm')];window.AIMODE=AIS.on;PEND=null;if(!AIS.on)return;
+ const ai=el.map((e,i)=>{if(!i)return null;const l=AIS.adv&&el.length>2?AIS.each[i]??AIS.lv:AIS.lv;e.value=`电脑${i}·${LV[l]}`;return l});
+ if(/^(玩家|.方)/.test(el[0].value))el[0].value='你';PEND={g,ai,old:S}}
+const start9=start;start=function(g){prepare(g);start9(g)};
+const nst9=newStart;newStart=function(g){prepare(g);nst9(g)};
+const bot=()=>S&&S.ai&&S.win==null&&S.ai[S.turn]!=null;
+const view9=unoView;unoView=function(){if(!S.ai)return view9();S.lock=false;const t=S.turn,ai=S.ai[t]!=null;
+ if(ai){const ord=c=>'rygbw'.indexOf(c[0])*100+'0123456789SRDWF'.indexOf(c[1]);S.hands[0].sort((a,b)=>ord(a)-ord(b));S.turn=0}
+ let h=view9();S.turn=t;if(ai)h=h.replace(/onclick="[^"]*"/g,'').replace(/<div class="who">.*?<\/div>/,`<div class="who">${nm(t)} 思考中…</div>`);
+ if(S.last&&S.last.p)h=`<div class="toast">${nm(S.last.p)} 刚打出 <b>${CN[S.last.c[0]]||''}${face(S.last.c)}</b></div>`+h;return h};
+const render9=render;render=function(){if(PEND&&S&&S!==PEND.old&&S.g==PEND.g){S.ai=PEND.ai;PEND=null;save()}
+ if(S&&S.ai&&S.g=='uno')S.lock=false;render9();const b=!!bot();document.body.classList.toggle('aiturn',b);
+ if(b)document.querySelectorAll('#app button').forEach(e=>{if(/roll|after|again|endChk|pass|drawBtn|play|challenge|catchUno|S\./.test(e.getAttribute('onclick')||''))e.disabled=true})};
+/* ---------- 各游戏决策 ---------- */
+const rnd=a=>a[Math.random()*a.length|0],best=(a,f)=>a.reduce((m,x)=>{const v=f(x);return v>m[0]?[v,x]:m},[-1e18,a[0]])[1];
+function aiUno(l){const p=S.turn,h=S.hands[p];
+ if(S.after){if(!S.said&&Math.random()>=AI_CFG.FORGET_UNO[l]){S.said=true;snd('uno');return done()}return pass()}
+ if(l>1&&S.miss!=null&&S.miss!=p&&!S.o.miss){take(S.miss,UNO_CFG.CATCH_DRAW);S.miss=null;return done()}
+ if(S.bluff&&S.pend&&l>1&&Math.random()<Math.min(.6,S.hands[S.bluff.by].length/(l==3?14:20)))return challenge();
+ const ok=h.map((c,i)=>i).filter(i=>!why(h[i]));if(!ok.length){if(S.drew!=null){S.step=1;return pass()}return draw2()}
+ const count=k=>h.filter(c=>c[0]==k).length,color=()=>l?best([...'rygb'],count):rnd([...'rygb']),low=S.hands[seat(1)].length<=3;
+ const i=l==0?rnd(ok):best(ok,i=>{const c=h[i],v=c[1],wild=c[0]=='w',act='SRD'.includes(v);let s=Math.random()*(l==1?6:1);
+  if(l==1)return s+(act?2:0);s+=wild?(h.length<=2?8:-6):count(c[0])+2;if(l==3){if(low&&(act||v=='F'))s+=12;if(!low&&v=='F')s-=4;if(!wild&&!act)s+=+v/10}return s});
+ S.said=false;put8(i,h[i][0]=='w'?color():h[i][0])}
+function aiLudo(l){if(!S.d){S.again=false;return roll()}const me=S.turn,mv=movable();if(!mv.length)return after();
+ const score=t=>{const p=S.pos[me][t],way=path(p),d=way.at(-1);let s=(d==56?100:0)+(p<0?30:d-p);
+  S.pos.forEach((a,i)=>i!=me&&a.forEach(q=>{if(q<1||q>50)return;const g=gi(i,q);if(d>0&&d<=50&&gi(me,d)==g)s+=40;
+   if(l>1){const danger=x=>x>0&&x<=50&&((gi(me,x)-g+52)%52)>0&&((gi(me,x)-g+52)%52)<=6;if(danger(d))s-=l==3?22:10;if(danger(p))s+=l==3?14:6}}));
+  if(l==3&&d>50)s+=18;return s+Math.random()*[0,14,3,.5][l]};
+ const t=l?best(mv,score):rnd(mv),c=cell(me,path(S.pos[me][t]).at(-1),t);S.sel=t;tapLudo(c[0]*15/17,c[1]*15/17)}
+/* 西洋跳棋搜索 */
+function chkSeq(b,side){const all=[],me='rb'[side];
+ const step=(b,i)=>{const c=b[i],r=i>>3,f=i%8,out=[];(c!=me?[-1,1]:[me=='r'?-1:1]).forEach(dr=>[-1,1].forEach(df=>{const R=r+dr,F=f+df;if(R<0||R>7||F<0||F>7)return;const j=R*8+F,q=b[j];
+   if(!q)out.push({to:j});else if(q.toLowerCase()!=me){const R2=R+dr,F2=F+df;if(R2>=0&&R2<8&&F2>=0&&F2<8&&!b[R2*8+F2])out.push({to:R2*8+F2,x:j})}}));return out};
+ const run=(b,from,i,m,first)=>{const n=[...b];let p=n[i];n[i]='';if(m.x!=null)n[m.x]='';const crown=p==me&&(m.to>>3)==(side?7:0);if(crown)p=p.toUpperCase();n[m.to]=p;
+  first=first||{from,to:m.to,x:m.x};all.push({b:n,m:first,cap:m.x!=null});if(m.x!=null&&!crown)step(n,m.to).filter(k=>k.x!=null).forEach(k=>run(n,from,m.to,k,first))};
+ b.forEach((c,i)=>{if(c&&c.toLowerCase()==me)step(b,i).forEach(m=>run(b,i,i,m))});
+ if(S.o.force){const j=all.filter(a=>a.cap);if(j.length)return j}return all}
+const chkVal=(b,side)=>b.reduce((s,c,i)=>{if(!c)return s;const r=c.toLowerCase()=='r'?0:1,v=c!=c.toLowerCase()?18:10+(r?i>>3:7-(i>>3))*.4;return s+(r==side?v:-v)},0);
+function chkNega(b,side,d,al,be){const m=chkSeq(b,side);if(!m.length)return-1e4-d;if(!d)return chkVal(b,side);for(const x of m){const v=-chkNega(x.b,1-side,d-1,-be,-al);if(v>al)al=v;if(al>=be)break}return al}
+function aiChk(l){const side=S.turn;let list;
+ if(S.chain!=null){list=moves();if(!list.length)return endChk();const m=rnd(list);S.sel=m.from;return tapChk(m.to%8,m.to>>3)}
+ const all=chkSeq(S.b,side);if(!all.length)return win(1-side);
+ const pick=l?best(all,x=>-chkNega(x.b,1-side,AI_CFG.CHK_DEPTH[l]-1,-1e9,1e9)+Math.random()*[0,4,.6,.2][l]):rnd(all);S.sel=pick.m.from;tapChk(pick.m.to%8,pick.m.to>>3)}
+/* 象棋 / 国际象棋搜索 */
+const VAL={chess:{P:10,N:30,B:32,R:50,Q:90,K:10000},xiang:{P:10,A:20,B:20,N:40,C:45,R:90,K:10000}};
+function ev(b,me){const w=W(),h=H(),V=VAL[S.g];return b.reduce((s,p,i)=>{if(!p)return s;let v=V[p[1]];const x=i%w,y=i/w|0;
+ if(p[1]!='K')v+=(w/2-Math.abs(x-(w-1)/2))*.5;if(p[1]=='P'){const adv=p[0]=='b'?y:h-1-y;v+=adv*.6+(S.g=='xiang'&&adv>4?9:0)}return s+(p[0]==me?v:-v)},0)}
+const nexts=(b,me)=>{const out=[];b.forEach((p,i)=>{if(p&&p[0]==me)gen(b,i).forEach(j=>out.push([i,j,b[j]?VAL[S.g][b[j][1]]:0]))});return out.sort((a,c)=>c[2]-a[2])};
+function play_(b,[i,j]){const n=[...b];n[j]=n[i];n[i]='';if(S.g=='chess'&&n[j][1]=='P'&&(j<8||j>55))n[j]=n[j][0]+'Q';return n}
+function nega(b,me,d,al,be,q){if(!b.includes(me+'K'))return-1e5-d;const foe=side(me==side(0)?1:0);
+ let list;if(d<=0){const v=ev(b,me);if(!q||v>=be)return v;if(v>al)al=v;list=nexts(b,me).filter(m=>m[2]).slice(0,6)}else list=nexts(b,me);
+ for(const m of list){const v=-nega(play_(b,m),foe,d-1,-be,-al,d>0?q:q-1);if(v>al)al=v;if(al>=be)break}return al}
+function aiBoard(l){const me=side(S.turn),foe=side(1-S.turn),root=[];S.b.forEach((p,i)=>{if(p&&p[0]==me)legal(i).forEach(j=>root.push([i,j]))});if(!root.length)return win(1-S.turn);
+ const m=l?best(root,m=>-nega(play_(S.b,m),foe,AI_CFG.DEPTH[l]-1,-1e9,1e9,l>2?2:l>1?1:0)+Math.random()*[0,9,1.5,.3][l]):rnd(root);
+ boardMove(m[0],m[1],S.g=='chess'&&S.b[m[0]][1]=='P'&&(m[1]<8||m[1]>55)?'Q':undefined)}
+function aiCC(l){const c=S.seat[S.turn],goal=(c+3)%6,free=HOLES.map((_,i)=>i).filter(i=>inCamp(i,goal)&&S.b[i]!==S.turn);
+ const tip=v=>Math.abs(v[CAMP[goal][0]]),target=free.length?best(free,i=>tip(HOLES[i])):0,dist=i=>Math.max(...HOLES[i].map((v,k)=>Math.abs(v-HOLES[target][k])));
+ const list=()=>S.b.flatMap((v,i)=>v===S.turn?Object.keys(ccMoves(i)).map(j=>[i,+j]):[]);
+ const gain=([a,b])=>{if(inCamp(a,goal)&&!inCamp(b,goal))return-50;let g=dist(a)-dist(b);if(l>1)g+=dist(a)*.12-Math.abs(HOLES[b][CAMP[c][0]?(CAMP[c][0]+1)%3:0]-HOLES[b][CAMP[c][0]?(CAMP[c][0]+2)%3:2])*.04;if(!inCamp(a,goal)&&inCamp(b,goal))g+=3;return g};
+ const all=list();if(!all.length){ccNext();return done()}
+ const m=l==0?rnd(all.filter(m=>gain(m)>=0).length?all.filter(m=>gain(m)>=0):all):best(all,m=>{let s=gain(m)+Math.random()*[0,2,.3,.05][l];
+  if(l==3){S.b[m[1]]=S.turn;S.b[m[0]]=null;s+=.6*Math.max(0,...list().map(gain));S.b[m[0]]=S.turn;S.b[m[1]]=null}return s});
+ S.sel=m[0];ccTap(...XY(m[1]))}
+/* ---------- 电脑回合驱动 ---------- */
+let lastAct=0;
+setInterval(()=>{if(!bot()||!$('#cv,#bd,#app .table')||$('#modal').style.display=='flex'||busy||rolling||Object.keys(anims).length)return;
+ const now=performance.now();if(slide&&now-slide.t0<slide.way.length*BRD_CFG.STEP_MS)return;if(now-lastAct<AI_CFG.DELAY)return;lastAct=now;
+ const l=S.ai[S.turn],f={uno:aiUno,ludo:aiLudo,chk:aiChk,chess:aiBoard,xiang:aiBoard,cc:aiCC}[S.g];f(l)},200);
 </script>
 </body></html>
